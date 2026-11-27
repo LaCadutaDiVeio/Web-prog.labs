@@ -31,3 +31,4 @@ docker-compose.override.yml
 # Прочее
 *.log
 not_for_git/
+.repo2txtignore
