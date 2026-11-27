@@ -1,30 +1,30 @@
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.repositories.tasks import TaskRepository
+from app.schemas.tasks import TaskRead
+from app.services.tasks import TaskService
+
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
-class Task(BaseModel):
-    id: str
-    title: str
-    status: str
-    assignee: str
 
-# Типо БД
-tasks_db: list[Task] = [
-    Task(id="KAN-1", title="Реализовать авторизацию", status="work", assignee="Victor"),
-    Task(id="KAN-2", title="Сверстать страницу проекта", status="planned", assignee="Victor"),
-    Task(id="KAN-3", title="Добавить граф разработки", status="planned", assignee="Не назначен"),
-]
+def get_task_service(session: Session = Depends(get_db)) -> TaskService:
+    return TaskService(TaskRepository(session))
 
-@router.get("", response_model=list[Task])
-def get_tasks():
-    """Получить список всех задач."""
-    return tasks_db
 
-@router.get("/{task_id}", response_model=Task)
-def get_task(task_id: str):
-    """Получить задачу по ID."""
-    for task in tasks_db:
-        if task.id == task_id:
-            return task
-    raise HTTPException(status_code=404, detail="Task not found")
+@router.get("", response_model=list[TaskRead])
+def get_tasks(service: TaskService = Depends(get_task_service)):
+    return service.get_all()
+
+
+@router.get("/{task_id}", response_model=TaskRead)
+def get_task(task_id: str, service: TaskService = Depends(get_task_service)):
+    task = service.get_by_id(task_id)
+
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    return task

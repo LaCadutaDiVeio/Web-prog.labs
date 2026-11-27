@@ -5,6 +5,8 @@ from alembic import context
 
 from app.database import Base, DATABASE_URL, engine
 
+import app.models
+
 
 config = context.config
 
